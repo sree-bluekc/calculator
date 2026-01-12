@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simple Calculator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .calculator {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 20px;
+      width: 320px;
+    }
+
+    .display {
+      background: #333;
+      color: #00ff00;
+      font-size: 2.5em;
+      padding: 20px;
+      text-align: right;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      word-wrap: break-word;
+      word-break: break-all;
+      min-height: 60px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      padding: 16px;
+      font-size: 1.2em;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      font-weight: bold;
+    }
+
+    button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.12); }
+    button:active { transform: translateY(0); }
+
+    .number { background: #f0f0f0; color: #333; }
+    .number:hover { background: #e7e7e7; }
+
+    .operator { background: #667eea; color: #fff; }
+    .operator:hover { background: #5568d3; }
+
+    .equals { background: #48bb78; color: #fff; grid-column: span 2; }
+    .equals:hover { background: #38a169; }
+
+    .clear { background: #f56565; color: #fff; grid-column: span 2; }
+    .clear:hover { background: #e53e3e; }
+
+    .delete { background: #ed8936; color: #fff; }
+    .delete:hover { background: #dd6b20; }
+
+    @media (max-width: 360px) {
+      .calculator { width: 95vw; padding: 12px; }
+      .display { font-size: 1.6em; padding: 12px; }
+      button { padding: 12px; font-size: 1em; }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+
+    <div class="buttons">
+      <button class="clear" onclick="clearDisplay()">C</button>
+      <button class="delete" onclick="deleteLast()">DEL</button>
+      <button class="operator" onclick="appendOperator('/')">÷</button>
+
+      <button class="number" onclick="appendNumber('7')">7</button>
+      <button class="number" onclick="appendNumber('8')">8</button>
+      <button class="number" onclick="appendNumber('9')">9</button>
+      <button class="operator" onclick="appendOperator('*')">×</button>
+
+      <button class="number" onclick="appendNumber('4')">4</button>
+      <button class="number" onclick="appendNumber('5')">5</button>
+      <button class="number" onclick="appendNumber('6')">6</button>
+      <button class="operator" onclick="appendOperator('-')">−</button>
+
+      <button class="number" onclick="appendNumber('1')">1</button>
+      <button class="number" onclick="appendNumber('2')">2</button>
+      <button class="number" onclick="appendNumber('3')">3</button>
+      <button class="operator" onclick="appendOperator('+')">+</button>
+
+      <button class="number" onclick="appendNumber('0')" style="grid-column: span 2;">0</button>
+      <button class="number" onclick="appendNumber('.')">.</button>
+      <button class="equals" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    const displayEl = document.getElementById('display');
+
+    let currentInput = '0';
+    let previousInput = '';
+    let operator = null;
+    let shouldResetDisplay = false;
+
+    function updateDisplay() {
+      displayEl.textContent = currentInput;
+    }
+
+    function appendNumber(num) {
+      if (shouldResetDisplay) {
+        currentInput = num === '.' ? '0.' : num;
+        shouldResetDisplay = false;
+        updateDisplay();
+        return;
+      }
+
+      if (num === '.') {
+        if (currentInput.includes('.')) return;
+        currentInput += '.';
+      } else {
+        if (currentInput === '0') currentInput = num;
+        else currentInput += num;
+      }
+      updateDisplay();
+    }
+
+    function appendOperator(op) {
+      // If there's already an operator and we have two operands, calculate first
+      if (operator !== null && !shouldResetDisplay) {
+        calculate();
+      } else {
+        // store the current input as previous when first choosing operator
+        previousInput = currentInput;
+      }
+
+      operator = op;
+      shouldResetDisplay = true;
+    }
+
+    function calculate() {
+      if (operator === null || previousInput === '') return;
+
+      const prev = parseFloat(previousInput);
+      const curr = parseFloat(currentInput);
+
+      if (isNaN(prev) || isNaN(curr)) return;
+
+      let result;
+      switch (operator) {
+        case '+': result = prev + curr; break;
+        case '-': result = prev - curr; break;
+        case '*': result = prev * curr; break;
+        case '/':
+          if (curr === 0) { alert('Cannot divide by zero'); clearDisplay(); return; }
+          result = prev / curr;
+          break;
+        default: return;
+      }
+
+      // Trim floating point noise
+      result = Math.round((result + Number.EPSILON) * 1e12) / 1e12;
+
+      currentInput = result.toString();
+      previousInput = '';
+      operator = null;
+      shouldResetDisplay = true;
+      updateDisplay();
+    }
+
+    function clearDisplay() {
+      currentInput = '0';
+      previousInput = '';
+      operator = null;
+      shouldResetDisplay = false;
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      if (shouldResetDisplay) {
+        // if last operation just finished, reset to 0
+        currentInput = '0';
+        shouldResetDisplay = false;
+        updateDisplay();
+        return;
+      }
+
+      if (currentInput.length > 1) {
+        currentInput = currentInput.slice(0, -1);
+      } else {
+        currentInput = '0';
+      }
+      updateDisplay();
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      const key = e.key;
+
+      if (/^[0-9]$/.test(key)) { appendNumber(key); e.preventDefault(); return; }
+      if (key === '.') { appendNumber('.'); e.preventDefault(); return; }
+
+      if (key === '+' || key === '-' || key === '*' || key === '/') {
+        appendOperator(key);
+        e.preventDefault();
+        return;
+      }
+
+      if (key === 'Enter' || key === '=') { calculate(); e.preventDefault(); return; }
+      if (key === 'Backspace') { deleteLast(); e.preventDefault(); return; }
+      if (key === 'Escape') { clearDisplay(); e.preventDefault(); return; }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
